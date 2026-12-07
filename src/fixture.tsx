@@ -1,0 +1,30 @@
+import { useState } from 'react';
+import { createRoot } from 'react-dom/client';
+
+type SelectProps = { value: string; options: string[]; onChange: (value: string) => void };
+function Select({ value, options, onChange, candidate }: SelectProps & { candidate: boolean }) {
+  const [open, setOpen] = useState(false);
+  const [highlight, setHighlight] = useState(0);
+  return <div><button aria-expanded={open} aria-haspopup="listbox" onClick={() => { setHighlight(Math.max(0, options.indexOf(value))); setOpen(true); }}
+    onKeyDown={e => {
+      if (!open) return;
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        const next = Math.min(highlight + 1, options.length - 1);
+        setHighlight(next);
+        if (candidate) onChange(options[next]);
+      } else if (e.key === 'Enter') {
+        e.preventDefault(); onChange(options[highlight]); setOpen(false);
+      }
+    }}>{value}</button>
+    {open && <ul role="listbox">{options.map((option, i) => <li key={option} role="option" aria-selected={i === highlight}>{option}</li>)}</ul>}
+  </div>;
+}
+function Fixture() {
+  const params = new URLSearchParams(location.search);
+  const inputs = JSON.parse(params.get('inputs') ?? '{}') as { value: string; options: string[] };
+  const [value, setValue] = useState(inputs.value);
+  const [events, setEvents] = useState<string[]>([]);
+  return <><Select {...inputs} value={value} candidate={params.get('version') === 'candidate'} onChange={v => { setValue(v); setEvents(old => [...old, v]); }} /><output data-testid="events">{JSON.stringify(events)}</output></>;
+}
+createRoot(document.getElementById('root')!).render(<Fixture />);
