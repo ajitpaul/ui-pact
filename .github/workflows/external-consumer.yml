@@ -15,14 +15,17 @@ jobs:
           node-version: 22
       - run: npm install
       - run: npx playwright install --with-deps chromium
-      - name: Fetch pinned consumer artifact
-        uses: actions/download-artifact@v4
+      - name: Fetch immutable consumer contract snapshot
+        uses: actions/checkout@v4
         with:
           repository: ajitpaul/ui-pact-demo-consumer
-          run-id: '47959324254'
-          github-token: ${{ github.token }}
-          name: consumer-contracts
-          path: incoming
+          ref: 45953ca6d50c9ab08d318d30c93a58d174de8242
+          path: external-consumer
+          persist-credentials: false
+      - name: Stage declarative contracts only
+        run: |
+          mkdir -p incoming
+          cp external-consumer/contracts/*.v2.json incoming/
       - name: Verify external expectations
         shell: bash
         run: |
