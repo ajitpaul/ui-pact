@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 2,
+  "consumer": "settings",
+  "provider": "example-ui",
+  "component": "Toggle",
+  "scenarios": [
+    {
+      "name": "Toggle emits next state",
+      "inputs": {
+        "checked": false
+      },
+      "steps": [
+        {
+          "action": "click",
+          "target": "control"
+        },
+        {
+          "assert": "events",
+          "target": "change",
+          "equals": [
+            "true"
+          ]
+        }
+      ]
+    }
+  ]
+}

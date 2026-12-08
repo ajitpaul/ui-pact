@@ -20,6 +20,16 @@ function Select({ value, options, onChange, candidate }: SelectProps & { candida
     {open && <ul role="listbox">{options.map((option, i) => <li key={option} role="option" aria-selected={i === highlight}>{option}</li>)}</ul>}
   </div>;
 }
+function ToggleFixture() {
+  const params = new URLSearchParams(location.search);
+  const inputs = JSON.parse(params.get('inputs') ?? '{}') as { checked: boolean };
+  const [checked, setChecked] = useState(inputs.checked);
+  const [events, setEvents] = useState<string[]>([]);
+  return <><button aria-pressed={checked} onClick={() => {
+    setChecked(!checked);
+    setEvents(old => [...old, String(!checked)]);
+  }}>Toggle</button><output data-testid="events">{JSON.stringify(events)}</output></>;
+}
 function Fixture() {
   const params = new URLSearchParams(location.search);
   const inputs = JSON.parse(params.get('inputs') ?? '{}') as { value: string; options: string[] };
@@ -27,4 +37,4 @@ function Fixture() {
   const [events, setEvents] = useState<string[]>([]);
   return <><Select {...inputs} value={value} candidate={params.get('version') === 'candidate'} onChange={v => { setValue(v); setEvents(old => [...old, v]); }} /><output data-testid="events">{JSON.stringify(events)}</output></>;
 }
-createRoot(document.getElementById('root')!).render(<Fixture />);
+createRoot(document.getElementById('root')!).render(new URLSearchParams(location.search).get('component') === 'Toggle' ? <ToggleFixture /> : <Fixture />);
