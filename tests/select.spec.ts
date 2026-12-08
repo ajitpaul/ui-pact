@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { verify, type Contract } from '../src/verify';
-import raw from '../contracts/checkout.select.json';
-const contract = raw as Contract;
+import { readFileSync } from 'node:fs';
+const contract = JSON.parse(readFileSync(new URL('../contracts/checkout.select.json', import.meta.url), 'utf8')) as Contract;
 test('baseline satisfies consumer contract', async ({ page }) => {
   expect(await verify(page, contract, 'baseline')).toEqual([{ scenario: contract.scenarios[0].name, status: 'pass', detail: undefined }]);
 });
