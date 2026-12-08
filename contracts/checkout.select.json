@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "consumer": "checkout",
+  "provider": "example-ui",
+  "component": "Select",
+  "scenarios": [
+    {
+      "name": "Navigation does not commit selection",
+      "inputs": {
+        "value": "Basic",
+        "options": [
+          "Basic",
+          "Premium"
+        ]
+      },
+      "steps": [
+        {
+          "action": "open"
+        },
+        {
+          "action": "press",
+          "key": "ArrowDown"
+        },
+        {
+          "assert": "events",
+          "equals": []
+        },
+        {
+          "action": "press",
+          "key": "Enter"
+        },
+        {
+          "assert": "events",
+          "equals": [
+            "Premium"
+          ]
+        }
+      ]
+    }
+  ]
+}
