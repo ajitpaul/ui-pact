@@ -1,0 +1,56 @@
+name: Consumer artifact demo
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  consumer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npm run --silent ui-pact -- validate contracts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: consumer-contracts
+          path: contracts/*.v2.json
+          if-no-files-found: error
+  provider:
+    needs: consumer
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npx playwright install --with-deps chromium
+      - uses: actions/download-artifact@v4
+        with:
+          name: consumer-contracts
+          path: incoming
+      - name: Verify artifact and demonstrate regression gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx vite --host 127.0.0.1 --port 5173 --strictPort > vite.log 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          for i in {1..30}; do
+            if curl -fsS http://127.0.0.1:5173/ >/dev/null; then break; fi
+            sleep 1
+          done
+          npm run --silent ui-pact -- verify incoming --url http://127.0.0.1:5173 --provider examples/provider.json --json > baseline.json
+          status=0
+          npm run --silent ui-pact -- compare incoming --baseline http://127.0.0.1:5173 --candidate http://127.0.0.1:5173 --provider examples/provider.json --json > compatibility.json || status=$?
+          test "$status" -eq 1
+          node -e "const r=require('./compatibility.json'); if(!r.some(c=>c.results.some(s=>s.status==='regression'))) process.exit(1)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: compatibility-report
+          path: |
+            baseline.json
+            compatibility.json
+            vite.log
