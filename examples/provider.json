@@ -1,0 +1,18 @@
+{
+  "Select": {
+    "controls": {
+      "control": "select-trigger"
+    },
+    "events": {
+      "change": "events"
+    }
+  },
+  "Toggle": {
+    "controls": {
+      "control": "toggle-trigger"
+    },
+    "events": {
+      "change": "events"
+    }
+  }
+}
