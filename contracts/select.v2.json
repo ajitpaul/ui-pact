@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 2,
+  "consumer": "checkout",
+  "provider": "example-ui",
+  "component": "Select",
+  "scenarios": [
+    {
+      "name": "Commit only on confirmation",
+      "inputs": {
+        "value": "Basic",
+        "options": [
+          "Basic",
+          "Premium"
+        ]
+      },
+      "steps": [
+        {
+          "action": "click",
+          "target": "control"
+        },
+        {
+          "action": "press",
+          "target": "control",
+          "key": "ArrowDown"
+        },
+        {
+          "assert": "events",
+          "target": "change",
+          "equals": []
+        },
+        {
+          "action": "press",
+          "target": "control",
+          "key": "Enter"
+        },
+        {
+          "assert": "events",
+          "target": "change",
+          "equals": [
+            "Premium"
+          ]
+        }
+      ]
+    }
+  ]
+}
