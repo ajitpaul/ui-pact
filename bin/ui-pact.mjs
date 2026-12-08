@@ -1,4 +1,3 @@
 #!/usr/bin/env node
-import { register } from 'node:module';
-register('tsx/esm', import.meta.url);
+import 'tsx/esm';
 await import('../src/cli.ts');
