@@ -1,0 +1,28 @@
+name: Package smoke test
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - name: Pack and install in clean project
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive=$(npm pack --silent)
+          root="$PWD"
+          tmp=$(mktemp -d)
+          cd "$tmp"
+          npm init -y >/dev/null
+          npm install "$root/$archive"
+          ./node_modules/.bin/ui-pact validate "$root/contracts/select.v2.json" > report.json
+          node -e "if(require('./report.json')[0].status!=='valid') process.exit(1)"
+          status=0
+          ./node_modules/.bin/ui-pact validate "$root/contracts/checkout.select.json" || status=$?
+          test "$status" -eq 2
