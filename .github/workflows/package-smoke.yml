@@ -26,3 +26,18 @@ jobs:
           status=0
           ./node_modules/.bin/ui-pact validate "$root/contracts/checkout.select.json" || status=$?
           test "$status" -eq 2
+          "$tmp/node_modules/.bin/playwright" install --with-deps chromium
+          cd "$root"
+          npx vite --host 127.0.0.1 --port 5173 --strictPort > "$tmp/vite.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in {1..30}; do
+            if curl -fsS http://127.0.0.1:5173/ >/dev/null; then break; fi
+            sleep 1
+          done
+          cd "$tmp"
+          ./node_modules/.bin/ui-pact verify "$root/contracts" --url http://127.0.0.1:5173 --provider "$root/examples/provider.json" --json > baseline.json
+          status=0
+          ./node_modules/.bin/ui-pact compare "$root/contracts" --baseline http://127.0.0.1:5173 --candidate http://127.0.0.1:5173 --provider "$root/examples/provider.json" --json > comparison.json || status=$?
+          test "$status" -eq 1
+          node -e "const r=require('./comparison.json'); if(!r.some(c=>c.results.some(s=>s.status==='regression'))) process.exit(1)"
