@@ -5,7 +5,7 @@ type SelectProps = { value: string; options: string[]; onChange: (value: string)
 function Select({ value, options, onChange, candidate }: SelectProps & { candidate: boolean }) {
   const [open, setOpen] = useState(false);
   const [highlight, setHighlight] = useState(0);
-  return <div><button aria-expanded={open} aria-haspopup="listbox" onClick={() => { setHighlight(Math.max(0, options.indexOf(value))); setOpen(true); }}
+  return <div><button data-testid="select-trigger" aria-expanded={open} aria-haspopup="listbox" onClick={() => { setHighlight(Math.max(0, options.indexOf(value))); setOpen(true); }}
     onKeyDown={e => {
       if (!open) return;
       if (e.key === 'ArrowDown') {
@@ -25,7 +25,7 @@ function ToggleFixture() {
   const inputs = JSON.parse(params.get('inputs') ?? '{}') as { checked: boolean };
   const [checked, setChecked] = useState(inputs.checked);
   const [events, setEvents] = useState<string[]>([]);
-  return <><button aria-pressed={checked} onClick={() => {
+  return <><button data-testid="toggle-trigger" aria-pressed={checked} onClick={() => {
     setChecked(!checked);
     setEvents(old => [...old, String(!checked)]);
   }}>Toggle</button><output data-testid="events">{JSON.stringify(events)}</output></>;
