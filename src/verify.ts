@@ -1,9 +1,9 @@
 import type { Page } from '@playwright/test';
-type Step = { action: 'open' } | { action: 'press'; key: 'ArrowDown' | 'Enter' } | { assert: 'events'; equals: string[] };
-export type Contract = { schemaVersion: 1; consumer: string; provider: string; component: 'Select'; scenarios: { name: string; inputs: { value: string; options: string[] }; steps: Step[] }[] };
+import { parseContract } from './contract';
+export type { Contract } from './contract';
 export type Result = { scenario: string; status: 'pass' | 'fail' | 'error'; detail?: string };
-export async function verify(page: Page, contract: Contract, version: 'baseline' | 'candidate'): Promise<Result[]> {
-  if (contract.schemaVersion !== 1 || contract.component !== 'Select') throw new Error('Unsupported contract');
+export async function verify(page: Page, rawContract: unknown, version: 'baseline' | 'candidate'): Promise<Result[]> {
+  const contract = parseContract(rawContract);
   const results: Result[] = [];
   for (const scenario of contract.scenarios) {
     try {
