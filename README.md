@@ -4,6 +4,8 @@
 
 Experimental v0.1.0 release candidate. Not published to npm and not production-ready.
 
+[![CI](https://github.com/ajitpaul/ui-pact/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ajitpaul/ui-pact/actions/workflows/ci.yml) [![External consumer verification](https://github.com/ajitpaul/ui-pact/actions/workflows/external-consumer.yml/badge.svg?branch=main)](https://github.com/ajitpaul/ui-pact/actions/workflows/external-consumer.yml) [![Package smoke test](https://github.com/ajitpaul/ui-pact/actions/workflows/package-smoke.yml/badge.svg?branch=main)](https://github.com/ajitpaul/ui-pact/actions/workflows/package-smoke.yml)
+
 ## The problem
 
 A checkout application depends on a Select emitting a change only when a choice is confirmed. A library refactor emits a change on ArrowDown instead. The TypeScript interface remains unchanged, but the consumer can now trigger an unwanted API request.
@@ -37,6 +39,24 @@ Consumer JSON → schema validation → verification engine → provider-owned b
 
 Exit codes: 0 success, 1 regression or assertion failure, 2 invalid input, infrastructure error or inconclusive comparison. Compatibility only applies to the registered scenarios, not every possible consumer.
 
+## Cross-repository demonstration
+
+The independent [checkout consumer](https://github.com/ajitpaul/ui-pact-demo-consumer) owns and publishes its behavioural contract. The provider verifies those expectations in browser fixtures.
+
+```mermaid
+flowchart LR
+  A[Consumer contract] --> B[Pinned contract snapshot]
+  B --> C[Schema validation]
+  C --> D[Provider browser verification]
+  D --> E[Compatibility report]
+```
+
+The consumer expects ArrowDown to navigate without emitting a change, and Enter to confirm Premium. The baseline passes; the deliberately broken candidate emits too early and is classified as a regression.
+
+Cross-repository artifact retrieval has been demonstrated in CI. Recurring CI now uses an immutable consumer Git commit instead of an expiring artifact. Only declarative JSON is processed; consumer code is not executed.
+
+See [the external consumer demo](docs/external-consumer-demo.md) for the pinned source and demonstration boundaries.
+
 ## Local package
 
 Run npm pack, then install the resulting tarball into another Node 22 project. The ui-pact executable is available in node_modules/.bin. The package is intentionally private until publication is approved.
@@ -51,7 +71,11 @@ Run npm pack, then install the resulting tarball into another Node 22 project. T
 
 ## Limitations
 
-The current adapter requires provider fixtures implementing the root URL query protocol and string-array event logs. Asynchronous assertion semantics, typed payloads, authenticated artifact provenance and a live two-repository demonstration remain future work. The existing CI artifact demo uses separate jobs in one repository.
+The current adapter requires provider fixtures implementing the root URL query protocol and string-array event logs. Asynchronous assertion semantics, typed payloads and authenticated artifact provenance remain future work. The cross-repository demo compares fixture modes on one server, not independently deployed provider releases. Its CI expects a deliberate regression; a production release gate must instead fail on regression.
+
+## Engineering journal
+
+Read the [UI Pact design notes](https://ampaul.in/writing/) for the rationale behind consumer ownership, portable contracts and behavioural verification.
 
 Inspired by [Pact](https://docs.pact.io/). Independent project, not an official Pact integration.
 
