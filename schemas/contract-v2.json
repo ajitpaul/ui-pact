@@ -111,6 +111,27 @@
                         "type": "string"
                       },
                       "maxItems": 100
+                    },
+                    "timing": {
+                      "type": "object",
+                      "properties": {
+                        "mode": {
+                          "enum": [
+                            "eventually",
+                            "stable"
+                          ]
+                        },
+                        "timeoutMs": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 5000
+                        }
+                      },
+                      "required": [
+                        "mode",
+                        "timeoutMs"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
