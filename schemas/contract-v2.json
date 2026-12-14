@@ -108,7 +108,7 @@
                     "equals": {
                       "type": "array",
                       "items": {
-                        "type": "string"
+                        "$ref": "#/$defs/jsonValue"
                       },
                       "maxItems": 100
                     },
@@ -161,5 +161,31 @@
     "component",
     "scenarios"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "$defs": {
+    "jsonValue": {
+      "anyOf": [
+        {
+          "type": [
+            "string",
+            "number",
+            "boolean",
+            "null"
+          ]
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/jsonValue"
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/jsonValue"
+          }
+        }
+      ]
+    }
+  }
 }

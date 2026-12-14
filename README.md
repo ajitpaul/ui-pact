@@ -67,6 +67,16 @@ Existing event assertions remain immediate. Add optional timing to observe delay
 
 Use `stable` with an expected log to check that it stays equal throughout a window. Both modes sample the event log approximately every 25 ms, with a configurable 1–5000 ms window. They assume an append-only event log; transient changes between samples may be missed. The window does not interrupt an in-flight adapter read.
 
+## Structured event payloads
+
+Event logs can contain JSON objects, arrays, numbers, booleans, null and strings. Existing string contracts remain valid.
+
+```json
+{"assert":"events","target":"change","equals":[{"value":"Premium","confirmed":true}]}
+```
+
+Equality is structural: object property order does not matter, array order and primitive types do. The provider fixture must expose the actual payload as JSON; no partial matching or runtime TypeScript validation is implied.
+
 ## Local package
 
 Run npm pack, then install the resulting tarball into another Node 22 project. The ui-pact executable is available in node_modules/.bin. The package is intentionally private until publication is approved.
@@ -81,7 +91,7 @@ Run npm pack, then install the resulting tarball into another Node 22 project. T
 
 ## Limitations
 
-The current adapter requires provider fixtures implementing the root URL query protocol and string-array event logs. Typed payloads and authenticated artifact provenance remain future work. The cross-repository demo compares fixture modes on one server, not independently deployed provider releases. Its CI expects a deliberate regression; a production release gate must instead fail on regression.
+The current adapter requires provider fixtures implementing the root URL query protocol and JSON-array event logs. Authenticated artifact provenance remains future work. The cross-repository demo compares fixture modes on one server, not independently deployed provider releases. Its CI expects a deliberate regression; a production release gate must instead fail on regression.
 
 ## Engineering journal
 

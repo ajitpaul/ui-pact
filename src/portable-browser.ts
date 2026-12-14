@@ -1,5 +1,5 @@
 import type { Browser } from '@playwright/test';
-import type { PortableAdapter } from './portable';
+import type { PortableAdapter, JsonValue } from './portable';
 export type ProviderConfig = Record<string, { controls: Record<string, string>; events: Record<string, string> }>;
 export function portableBrowser(browser: Browser, baseURL: string, version: 'baseline' | 'candidate', config?: ProviderConfig): PortableAdapter {
   return {
@@ -26,8 +26,8 @@ export function portableBrowser(browser: Browser, baseURL: string, version: 'bas
             const channels = config?.[component].events;
             if (channels ? !Object.hasOwn(channels, target) : target !== 'change') throw new Error('Unknown event channel: ' + target);
             const value: unknown = JSON.parse(await page.getByTestId(channels ? channels[target] : 'events').innerText());
-            if (!Array.isArray(value) || !value.every(v => typeof v === 'string')) throw new Error('Invalid event log');
-            return value;
+            if (!Array.isArray(value)) throw new Error('Invalid event log');
+            return value as JsonValue[];
           },
           async close() { await context.close(); }
         };

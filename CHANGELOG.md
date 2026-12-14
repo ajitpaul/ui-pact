@@ -14,4 +14,6 @@ Experimental initial release candidate.
 - Installed CLI package smoke verification.
 - Optional eventually and stable event assertions with bounded observation windows.
 
-Limitations: string event logs, sampled observation without cancellation of in-flight reads, root fixture query protocol, no registry, no authenticated provenance, no independently deployed provider comparison. Not production-ready.
+- Structured JSON event payloads with deep equality and backward-compatible string assertions.
+
+Limitations: sampled observation without cancellation of in-flight reads, root fixture query protocol, no registry, no authenticated provenance, no independently deployed provider comparison. Not production-ready.
