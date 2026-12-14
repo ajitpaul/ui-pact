@@ -41,3 +41,22 @@ test('eventually times out and stable accepts unchanged log', async () => {
     expect(result[0].status).toBe(mode === 'eventually' ? 'fail' : 'pass');
   }
 });
+
+test('structured event payloads compare object keys independently of order', async () => {
+  const c = load('toggle');
+  c.scenarios = [{ name: 'structured', inputs: {}, steps: [{ assert: 'events', target: 'change', equals: [{ value: 'Premium', metadata: { confirmed: true, ids: [1, null] } }] }] }];
+  for (const changed of [false, true]) {
+    const result = await verifyPortable(c, { async start() { return {
+      async click() {}, async press() {}, async events() { return [{ metadata: { ids: [1, null], confirmed: !changed }, value: 'Premium' }]; }, async close() {}
+    }; } });
+    expect(result[0].status).toBe(changed ? 'fail' : 'pass');
+  }
+});
+test('structured event arrays preserve order and primitive types', async () => {
+  const c = load('toggle');
+  c.scenarios = [{ name: 'ordered', inputs: {}, steps: [{ assert: 'events', target: 'change', equals: [1, '1'] }] }];
+  const result = await verifyPortable(c, { async start() { return {
+    async click() {}, async press() {}, async events() { return ['1', 1]; }, async close() {}
+  }; } });
+  expect(result[0].status).toBe('fail');
+});
