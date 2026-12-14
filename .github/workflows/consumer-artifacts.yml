@@ -1,32 +1,56 @@
 name: Consumer artifact demo
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
   consumer:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install
+      - uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-node22-npm-${{ hashFiles('package.json', 'package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-node22-npm-
+      - run: npm install --prefer-offline --no-audit --no-fund
       - run: npm run --silent ui-pact -- validate contracts
       - uses: actions/upload-artifact@v4
         with:
           name: consumer-contracts
           path: contracts/*.v2.json
           if-no-files-found: error
+          retention-days: 3
   provider:
     needs: consumer
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install
-      - run: npx playwright install --with-deps chromium
+      - uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-node22-npm-${{ hashFiles('package.json', 'package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-node22-npm-
+      - run: npm install --prefer-offline --no-audit --no-fund
+      - name: Install Chromium and system dependencies
+        timeout-minutes: 5
+        run: npx playwright install --with-deps chromium
       - uses: actions/download-artifact@v4
         with:
           name: consumer-contracts
@@ -50,6 +74,7 @@ jobs:
         if: always()
         with:
           name: compatibility-report
+          retention-days: 7
           path: |
             baseline.json
             compatibility.json
