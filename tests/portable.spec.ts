@@ -13,3 +13,31 @@ test('rejects unknown operation', () => {
   c.scenarios[0].steps[0].action = 'eval';
   expect(() => parsePortable(c)).toThrow('Invalid v2 contract');
 });
+
+test('eventually observes delayed events and stable detects delayed changes', async () => {
+  for (const mode of ['eventually', 'stable'] as const) {
+    const c = load('toggle');
+    c.scenarios = [{ name: mode, inputs: {}, steps: [{ assert: 'events', target: 'change', equals: mode === 'eventually' ? ['on'] : [], timing: { mode, timeoutMs: 200 } }] }];
+    let reads = 0;
+    const result = await verifyPortable(c, { async start() { return {
+      async click() {}, async press() {}, async events() { return ++reads >= 2 ? ['on'] : []; }, async close() {}
+    }; } });
+    expect(result[0].status).toBe(mode === 'eventually' ? 'pass' : 'fail');
+  }
+});
+test('timed assertion rejects excessive timeout', () => {
+  const c = load('toggle');
+  const step = c.scenarios[0].steps.find((s: { assert?: string }) => s.assert === 'events');
+  step.timing = { mode: 'stable', timeoutMs: 5001 };
+  expect(() => parsePortable(c)).toThrow('Invalid v2 contract');
+});
+test('eventually times out and stable accepts unchanged log', async () => {
+  for (const mode of ['eventually', 'stable'] as const) {
+    const c = load('toggle');
+    c.scenarios = [{ name: mode, inputs: {}, steps: [{ assert: 'events', target: 'change', equals: mode === 'eventually' ? ['on'] : [], timing: { mode, timeoutMs: 30 } }] }];
+    const result = await verifyPortable(c, { async start() { return {
+      async click() {}, async press() {}, async events() { return []; }, async close() {}
+    }; } });
+    expect(result[0].status).toBe(mode === 'eventually' ? 'fail' : 'pass');
+  }
+});
