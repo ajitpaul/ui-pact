@@ -1,7 +1,9 @@
 import Ajv2020 from 'ajv/dist/2020.js';
 import schema from '../schemas/contract-v2.json' with { type: 'json' };
+import { performance } from 'node:perf_hooks';
+import { setTimeout as delay } from 'node:timers/promises';
 import type { Result } from './engine';
-export type Step = { action: 'click'; target: string } | { action: 'press'; target: string; key: string } | { assert: 'events'; target: string; equals: string[] };
+export type Step = { action: 'click'; target: string } | { action: 'press'; target: string; key: string } | { assert: 'events'; target: string; equals: string[]; timing?: { mode: 'eventually' | 'stable'; timeoutMs: number } };
 export type PortableContract = { schemaVersion: 2; consumer: string; provider: string; component: string; scenarios: { name: string; inputs: Record<string, unknown>; steps: Step[] }[] };
 const validate = new Ajv2020({ allErrors: true, strictRequired: false }).compile<PortableContract>(schema);
 export function parsePortable(raw: unknown): PortableContract {
@@ -18,6 +20,22 @@ export interface PortableSession {
 export interface PortableAdapter {
   start(component: string, inputs: Record<string, unknown>): Promise<PortableSession>;
 }
+async function observe(session: PortableSession, step: Extract<Step, { assert: 'events' }>) {
+  const deadline = performance.now() + (step.timing?.timeoutMs ?? 0);
+  const expected = JSON.stringify(step.equals);
+  while (true) {
+    const actual = await session.events(step.target);
+    const matches = JSON.stringify(actual) === expected;
+    const remaining = deadline - performance.now();
+    if (!step.timing) return { actual, matches };
+    if (step.timing.mode === 'eventually') {
+      if (matches || remaining <= 0) return { actual, matches: matches && remaining >= 0 };
+    } else {
+      if (!matches || remaining <= 0) return { actual, matches };
+    }
+    await delay(Math.min(25, remaining));
+  }
+}
 export async function verifyPortable(raw: unknown, adapter: PortableAdapter): Promise<Result[]> {
   const contract = parsePortable(raw);
   const results: Result[] = [];
@@ -28,8 +46,8 @@ export async function verifyPortable(raw: unknown, adapter: PortableAdapter): Pr
       session = await adapter.start(contract.component, scenario.inputs);
       for (const [i, step] of scenario.steps.entries()) {
         if ('assert' in step) {
-          const actual = await session.events(step.target);
-          if (JSON.stringify(actual) !== JSON.stringify(step.equals)) {
+          const { actual, matches } = await observe(session, step);
+          if (!matches) {
             result = { scenario: scenario.name, status: 'fail', detail: 'Step ' + (i+1) + ': expected ' + JSON.stringify(step.equals) + '; received ' + JSON.stringify(actual) };
             break;
           }
