@@ -1,9 +1,11 @@
 import Ajv2020 from 'ajv/dist/2020.js';
 import schema from '../schemas/contract-v2.json' with { type: 'json' };
+import { isDeepStrictEqual } from 'node:util';
 import { performance } from 'node:perf_hooks';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { Result } from './engine';
-export type Step = { action: 'click'; target: string } | { action: 'press'; target: string; key: string } | { assert: 'events'; target: string; equals: string[]; timing?: { mode: 'eventually' | 'stable'; timeoutMs: number } };
+export type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue };
+export type Step = { action: 'click'; target: string } | { action: 'press'; target: string; key: string } | { assert: 'events'; target: string; equals: JsonValue[]; timing?: { mode: 'eventually' | 'stable'; timeoutMs: number } };
 export type PortableContract = { schemaVersion: 2; consumer: string; provider: string; component: string; scenarios: { name: string; inputs: Record<string, unknown>; steps: Step[] }[] };
 const validate = new Ajv2020({ allErrors: true, strictRequired: false }).compile<PortableContract>(schema);
 export function parsePortable(raw: unknown): PortableContract {
@@ -14,7 +16,7 @@ export function parsePortable(raw: unknown): PortableContract {
 export interface PortableSession {
   click(target: string): Promise<void>;
   press(target: string, key: string): Promise<void>;
-  events(target: string): Promise<string[]>;
+  events(target: string): Promise<JsonValue[]>;
   close(): Promise<void>;
 }
 export interface PortableAdapter {
@@ -22,10 +24,9 @@ export interface PortableAdapter {
 }
 async function observe(session: PortableSession, step: Extract<Step, { assert: 'events' }>) {
   const deadline = performance.now() + (step.timing?.timeoutMs ?? 0);
-  const expected = JSON.stringify(step.equals);
   while (true) {
     const actual = await session.events(step.target);
-    const matches = JSON.stringify(actual) === expected;
+    const matches = isDeepStrictEqual(actual, step.equals);
     const remaining = deadline - performance.now();
     if (!step.timing) return { actual, matches };
     if (step.timing.mode === 'eventually') {
