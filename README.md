@@ -57,6 +57,16 @@ Cross-repository artifact retrieval has been demonstrated in CI. Recurring CI no
 
 See [the external consumer demo](docs/external-consumer-demo.md) for the pinned source and demonstration boundaries.
 
+## Timed event assertions
+
+Existing event assertions remain immediate. Add optional timing to observe delayed behaviour:
+
+```json
+{"assert":"events","target":"change","equals":["Premium"],"timing":{"mode":"eventually","timeoutMs":500}}
+```
+
+Use `stable` with an expected log to check that it stays equal throughout a window. Both modes sample the event log approximately every 25 ms, with a configurable 1–5000 ms window. They assume an append-only event log; transient changes between samples may be missed. The window does not interrupt an in-flight adapter read.
+
 ## Local package
 
 Run npm pack, then install the resulting tarball into another Node 22 project. The ui-pact executable is available in node_modules/.bin. The package is intentionally private until publication is approved.
@@ -71,7 +81,7 @@ Run npm pack, then install the resulting tarball into another Node 22 project. T
 
 ## Limitations
 
-The current adapter requires provider fixtures implementing the root URL query protocol and string-array event logs. Asynchronous assertion semantics, typed payloads and authenticated artifact provenance remain future work. The cross-repository demo compares fixture modes on one server, not independently deployed provider releases. Its CI expects a deliberate regression; a production release gate must instead fail on regression.
+The current adapter requires provider fixtures implementing the root URL query protocol and string-array event logs. Typed payloads and authenticated artifact provenance remain future work. The cross-repository demo compares fixture modes on one server, not independently deployed provider releases. Its CI expects a deliberate regression; a production release gate must instead fail on regression.
 
 ## Engineering journal
 
