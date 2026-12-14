@@ -21,10 +21,10 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: ~/.npm
-          key: ${{ runner.os }}-node22-npm-${{ hashFiles('package.json', 'package-lock.json') }}
+          key: ${{ runner.os }}-node22-npm-${{ hashFiles('package-lock.json') }}
           restore-keys: |
             ${{ runner.os }}-node22-npm-
-      - run: npm install --prefer-offline --no-audit --no-fund
+      - run: npm ci --prefer-offline --no-audit --no-fund
       - run: npm run --silent ui-pact -- validate contracts
       - uses: actions/upload-artifact@v4
         with:
@@ -44,10 +44,10 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: ~/.npm
-          key: ${{ runner.os }}-node22-npm-${{ hashFiles('package.json', 'package-lock.json') }}
+          key: ${{ runner.os }}-node22-npm-${{ hashFiles('package-lock.json') }}
           restore-keys: |
             ${{ runner.os }}-node22-npm-
-      - run: npm install --prefer-offline --no-audit --no-fund
+      - run: npm ci --prefer-offline --no-audit --no-fund
       - name: Install Chromium and system dependencies
         timeout-minutes: 5
         run: npx playwright install --with-deps chromium
