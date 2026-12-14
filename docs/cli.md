@@ -27,3 +27,5 @@ Existing v2 assertions without timing remain immediate. Optional timing applies 
 ```
 
 Timeouts are integer milliseconds from 1 to 5000. Sampling is approximately every 25 ms plus adapter latency. Logs should be append-only; transient changes may be missed. The observation window does not cancel in-flight reads. Assertion mismatches fail verification; adapter errors remain infrastructure errors.
+
+Event logs also support structured JSON payloads. Object property order is ignored; array order and primitive types are significant. This applies to immediate and timed assertions alike.
