@@ -12,13 +12,15 @@ A checkout application depends on a Select emitting a change only when a choice 
 
 UI Pact lets consumers describe observable expectations as JSON artifacts. Providers verify those expectations against their own fixtures before releasing.
 
+**[Try the interactive checkout demo](https://ajitpaul.github.io/ui-pact-demo-consumer/)** — compare compatible and regressed behaviour without installing anything. This browser demo simulates consumer impact; it does not execute the verification engine.
+
 ## Try it
 
 Requires Node 22 and Chromium.
 
     git clone https://github.com/ajitpaul/ui-pact.git
     cd ui-pact
-    npm install
+    npm ci
     npx playwright install chromium
     npm run ui-pact -- validate contracts
 
