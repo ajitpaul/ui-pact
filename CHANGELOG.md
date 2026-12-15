@@ -16,4 +16,6 @@ Experimental initial release candidate.
 
 - Structured JSON event payloads with deep equality and backward-compatible string assertions.
 
+- Browser integration coverage for structured Toggle payloads, including mismatch detection.
+
 Limitations: sampled observation without cancellation of in-flight reads, root fixture query protocol, no registry, no authenticated provenance, no independently deployed provider comparison. Not production-ready.

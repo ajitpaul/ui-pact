@@ -22,12 +22,12 @@ function Select({ value, options, onChange, candidate }: SelectProps & { candida
 }
 function ToggleFixture() {
   const params = new URLSearchParams(location.search);
-  const inputs = JSON.parse(params.get('inputs') ?? '{}') as { checked: boolean };
+  const inputs = JSON.parse(params.get('inputs') ?? '{}') as { checked: boolean; structured?: boolean };
   const [checked, setChecked] = useState(inputs.checked);
-  const [events, setEvents] = useState<string[]>([]);
+  const [events, setEvents] = useState<(string | { checked: boolean; metadata: { source: string } })[]>([]);
   return <><button data-testid="toggle-trigger" aria-pressed={checked} onClick={() => {
     setChecked(!checked);
-    setEvents(old => [...old, String(!checked)]);
+    setEvents(old => [...old, inputs.structured ? { checked: !checked, metadata: { source: 'click' } } : String(!checked)]);
   }}>Toggle</button><output data-testid="events">{JSON.stringify(events)}</output></>;
 }
 function Fixture() {
