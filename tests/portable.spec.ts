@@ -60,3 +60,15 @@ test('structured event arrays preserve order and primitive types', async () => {
   }; } });
   expect(result[0].status).toBe('fail');
 });
+
+test('browser adapter verifies structured toggle payloads', async ({ browser, baseURL }) => {
+  const c = load('toggle');
+  c.scenarios = [{ name: 'structured browser event', inputs: { checked: false, structured: true }, steps: [
+    { action: 'click', target: 'control' },
+    { assert: 'events', target: 'change', equals: [{ metadata: { source: 'click' }, checked: true }] }
+  ] }];
+  const adapter = portableBrowser(browser, baseURL!, 'baseline');
+  expect((await verifyPortable(c, adapter))[0].status).toBe('pass');
+  c.scenarios[0].steps[1].equals[0].checked = false;
+  expect((await verifyPortable(c, adapter))[0].status).toBe('fail');
+});
