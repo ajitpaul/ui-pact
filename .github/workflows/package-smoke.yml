@@ -35,6 +35,9 @@ jobs:
           cd "$tmp"
           npm init -y >/dev/null
           npm install --prefer-offline --no-audit --no-fund "$root/$archive"
+          ./node_modules/.bin/ui-pact catalog list > catalog.json
+          ./node_modules/.bin/ui-pact catalog show Select > component.json
+          node -e "if(require('./catalog.json').components.length!==2 || require('./component.json').component.id!=='Select') process.exit(1)"
           ./node_modules/.bin/ui-pact validate "$root/contracts/select.v2.json" > report.json
           node -e "if(require('./report.json')[0].status!=='valid') process.exit(1)"
           status=0
