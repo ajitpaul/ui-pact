@@ -5,7 +5,7 @@ export function playwrightAdapter(page: Page, version: 'baseline' | 'candidate')
     async start(inputs) {
       const query = new URLSearchParams({ version, inputs: JSON.stringify(inputs) });
       await page.goto('/?' + query);
-      const button = page.getByRole('button');
+      const button = page.getByRole('combobox').or(page.getByRole('button'));
       return {
         async open() { await button.click(); },
         async press(key) { await button.press(key); },

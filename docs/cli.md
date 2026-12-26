@@ -53,3 +53,9 @@ Provider URLs must be HTTP(S) origins without credentials, path, query or fragme
 | Cleanup wait | 2 seconds per session/browser |
 
 Contract validation and browser launch occur before the run deadline; cleanup and report generation can extend wall time. Timeouts classify as infrastructure errors, not behavioural regressions. Provider code and adapters must be trusted; see [security boundaries](security.md).
+
+## Component discovery
+
+`ui-pact catalog list [--catalog FILE] [--json|--text]` lists available components.
+
+`ui-pact catalog show <component-id> [--catalog FILE] [--json|--text]` includes props, events, behavior and a usage example. JSON is the default; invalid catalogs and unknown components exit 2. See [component discovery](catalog.md).

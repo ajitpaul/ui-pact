@@ -1,0 +1,10 @@
+.pact-select { position: relative; display: grid; gap: .375rem; max-width: 20rem; }
+.pact-label { font-weight: 600; font-size: .875rem; }
+.pact-control { font: inherit; color: inherit; background: #fff; color: #17212d; border: 1px solid #718096; border-radius: .375rem; padding: .625rem .875rem; text-align: left; cursor: pointer; }
+.pact-control:focus-visible { outline: 2px solid #2459a6; outline-offset: 2px; }
+.pact-control:disabled { opacity: .6; cursor: default; }
+.pact-options { position: absolute; z-index: 1; top: 100%; margin: .25rem 0 0; padding: .25rem; width: 100%; box-sizing: border-box; list-style: none; background: #fff; color: #17212d; border: 1px solid #718096; border-radius: .375rem; }
+.pact-options li { padding: .5rem .625rem; cursor: pointer; border-radius: .25rem; }
+.pact-options li[data-active="true"], .pact-options li:hover { background: #e3ecf8; }
+.pact-options li[aria-selected="true"] { font-weight: 600; }
+.pact-toggle[aria-pressed="true"] { background: #2459a6; color: #fff; border-color: #2459a6; }
