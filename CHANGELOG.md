@@ -22,4 +22,6 @@ Experimental initial release candidate.
 - Bounded file/JSON/fixture/event payloads, provider mapping preflight and execution deadlines.
 - Fresh restricted browser contexts and documented trust limitations.
 
+- Shared experimental React Select and Toggle components, versioned local component catalog and discovery CLI.
+
 Limitations: sampled observation without cancellation of in-flight reads, root fixture query protocol, no registry, no authenticated provenance, no independently deployed provider comparison. Not production-ready.
