@@ -1,70 +1,92 @@
-import { readFile, readdir } from 'node:fs/promises';
+import { readdir, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { chromium } from '@playwright/test';
-import { parsePortable, verifyPortable } from './portable';
-import { portableBrowser, type ProviderConfig } from './portable-browser';
+import { parsePortable, verifyPortable, type PortableResult } from './portable';
+import { portableBrowser, parseProviderConfig, providerURL, validateContractTargets } from './portable-browser';
+import { readBoundedJson, MAX_CONTRACT_FILES, RUN_TIMEOUT_MS, CLEANUP_TIMEOUT_MS, deadline } from './limits';
 import type { Result } from './engine';
 
 async function load(path: string) {
-  const paths = path.endsWith('.json') ? [path] : (await readdir(path)).filter(n => n.endsWith('.v2.json')).sort().map(n => join(path, n));
+  const info = await stat(path);
+  const paths = info.isFile() ? [path] : info.isDirectory()
+    ? (await readdir(path, { withFileTypes: true })).filter(n => n.isFile() && n.name.endsWith('.v2.json')).map(n => n.name).sort().map(n => join(path, n))
+    : [];
   if (!paths.length) throw new Error('No v2 contracts found');
-  return Promise.all(paths.map(async file => ({ file, contract: parsePortable(JSON.parse(await readFile(file, 'utf8'))) })));
+  if (paths.length > MAX_CONTRACT_FILES) throw new Error('Too many contracts (maximum ' + MAX_CONTRACT_FILES + ')');
+  const contracts = [];
+  for (const file of paths) contracts.push({ file, contract: parsePortable(await readBoundedJson(file)) });
+  return contracts;
 }
 export function classify(baseline: Result, candidate: Result) {
   if (baseline.status !== 'pass' || candidate.status === 'error') return 'inconclusive';
   return candidate.status === 'fail' ? 'regression' : 'compatible';
 }
+type ProviderIdentity = { url: string; mode: 'baseline' | 'candidate'; id?: string };
+type Report = {file: string; consumer: string; provider: string; component: string; providerTarget?: ProviderIdentity; baselineProvider?: ProviderIdentity; candidateProvider?: ProviderIdentity; results: (PortableResult | {scenario: string;baseline: PortableResult;candidate: PortableResult;status: string})[]};
+const plain = (value: string) => JSON.stringify(value);
+function printText(report: Report[]) {
+  for (const row of report) {
+    console.log(plain(row.consumer) + ' / ' + plain(row.component) + ' (' + plain(row.provider) + ')');
+    for (const [label, target] of [['provider', row.providerTarget], ['baseline', row.baselineProvider], ['candidate', row.candidateProvider]] as const) {
+      if (target) console.log('  ' + label + ': ' + plain(target.url) + ' (' + target.mode + (target.id ? ', ' + plain(target.id) : '') + ')');
+    }
+    for (const result of row.results) {
+      console.log('  ' + result.status.toUpperCase() + '  ' + plain(result.scenario));
+      const failures = 'baseline' in result ? [['baseline', result.baseline], ['candidate', result.candidate]] as const : [['verification', result]] as const;
+      for (const [side, failure] of failures) if (failure.detail) console.log('    ' + side + ': ' + plain(failure.detail));
+    }
+  }
+}
+function identity(url: string, mode: 'baseline' | 'candidate', id?: string): ProviderIdentity {
+  if (id !== undefined && (!id.trim() || id.length > 128 || /[\x00-\x1f\x7f]/.test(id))) throw new Error('Invalid provider identity label');
+  return { url, mode, ...(id === undefined ? {} : { id }) };
+}
 async function main() {
   const { positionals, values } = parseArgs({ allowPositionals: true, options: {
     provider: { type: 'string' }, url: { type: 'string' }, baseline: { type: 'string' }, candidate: { type: 'string' },
-    version: { type: 'string', default: 'baseline' }, json: { type: 'boolean', default: false }
+    version: { type: 'string', default: 'baseline' }, json: { type: 'boolean', default: false }, text: { type: 'boolean', default: false },
+    'provider-id': {type:'string'}, 'baseline-id': {type:'string'}, 'candidate-id': {type:'string'}
   } });
   const [command, path] = positionals;
-  if (!path || positionals.length !== 2 || !['validate','verify','compare'].includes(command)) throw new Error('Usage: ui-pact validate|verify|compare <file-or-directory> [--url URL] [--baseline URL --candidate URL] [--version baseline|candidate] [--json]');
+  if (!path || positionals.length !== 2 || !['validate','verify','compare'].includes(command)) throw new Error('Usage: ui-pact validate|verify|compare <file-or-directory> [--url URL] [--baseline URL --candidate URL] [--version baseline|candidate] [--provider FILE] [--json|--text]');
+  if (values.json && values.text) throw new Error('Choose either --json or --text');
   const contracts = await load(path);
-  const output = (report: unknown) => console.log(values.json ? JSON.stringify(report, null, 2) : JSON.stringify(report, null, 2));
   if (command === 'validate') {
-    output(contracts.map(({file}) => ({file, status:'valid'})));
+    const report = contracts.map(({file}) => ({file, status:'valid'}));
+    if (values.text) for (const row of report) console.log('VALID ' + plain(row.file));
+    else console.log(JSON.stringify(report, null, 2));
     return;
   }
-  function url(value: string | undefined) {
-    if (!value) throw new Error('Provider URL required');
-    const u = new URL(value);
-    if (!['http:', 'https:'].includes(u.protocol)) throw new Error('Expected HTTP(S) URL');
-    return u.href;
-  }
-  const base = url(command === 'compare' ? values.baseline : values.url);
-  const candidate = command === 'compare' ? url(values.candidate) : base;
   if (values.version !== 'baseline' && values.version !== 'candidate') throw new Error('Unsupported version');
-  const config: ProviderConfig | undefined = values.provider ? JSON.parse(await readFile(values.provider, 'utf8')) : undefined;
-  if (values.provider) {
-    if (!config || typeof config !== 'object' || Array.isArray(config)) throw new Error('Invalid provider configuration');
-    for (const entry of Object.values(config)) {
-      if (!entry || typeof entry !== 'object') throw new Error('Invalid component mapping');
-      for (const map of [entry.controls, entry.events]) {
-        if (!map || typeof map !== 'object' || Array.isArray(map) || !Object.values(map).every(v => typeof v === 'string' && v.length > 0)) throw new Error('Invalid target mapping');
-      }
-    }
-  }
-  const browser = await chromium.launch();
+  const compare = command === 'compare';
+  const base = providerURL(compare ? values.baseline : values.url);
+  const candidate = compare ? providerURL(values.candidate) : base;
+  const firstTarget = identity(base, compare ? 'baseline' : values.version, compare ? values['baseline-id'] : values['provider-id']);
+  const secondTarget = compare ? identity(candidate, 'candidate', values['candidate-id']) : undefined;
+  const config = values.provider ? parseProviderConfig(await readBoundedJson(values.provider)) : undefined;
+  for (const {contract} of contracts) validateContractTargets(contract, config);
+  const browser = await chromium.launch({ timeout: 15_000 });
+  const signal = AbortSignal.timeout(RUN_TIMEOUT_MS);
   try {
-    const report = [];
+    const report: Report[] = [];
     let exit = 0;
     for (const {file, contract} of contracts) {
-      const first = await verifyPortable(contract, portableBrowser(browser, base, command === 'compare' ? 'baseline' : values.version, config));
-      if (command === 'verify') {
-        report.push({file, consumer:contract.consumer, component:contract.component, results:first});
+      const first = await verifyPortable(contract, portableBrowser(browser, base, firstTarget.mode, config), {signal});
+      const common = {file, consumer:contract.consumer, provider:contract.provider, component:contract.component};
+      if (!compare) {
+        report.push({...common, providerTarget:firstTarget, results:first});
         for (const r of first) exit = Math.max(exit, r.status === 'error' ? 2 : r.status === 'fail' ? 1 : 0);
       } else {
-        const second = await verifyPortable(contract, portableBrowser(browser, candidate, 'candidate', config));
+        const second = await verifyPortable(contract, portableBrowser(browser, candidate, 'candidate', config), {signal});
         const results = first.map((baseline,i) => ({scenario:baseline.scenario, baseline, candidate:second[i], status:classify(baseline,second[i])}));
-        report.push({file, consumer:contract.consumer, component:contract.component, results});
+        report.push({...common, baselineProvider:firstTarget,candidateProvider:secondTarget,results});
         for (const r of results) exit = Math.max(exit, r.status === 'inconclusive' ? 2 : r.status === 'regression' ? 1 : 0);
       }
     }
-    output(report);
+    if (values.text) printText(report);
+    else console.log(JSON.stringify(report, null, 2));
     process.exitCode = exit;
-  } finally { await browser.close(); }
+  } finally { await deadline(browser.close(), AbortSignal.timeout(CLEANUP_TIMEOUT_MS)); }
 }
 main().catch(error => { console.error(String(error)); process.exitCode = 2; });
