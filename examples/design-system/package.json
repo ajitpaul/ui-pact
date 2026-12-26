@@ -1,0 +1,13 @@
+{
+  "name": "@ui-pact/example-design-system",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.tsx",
+    "./catalog.json": "./catalog.json",
+    "./styles.css": "./styles.css"
+  },
+  "files": ["index.tsx", "catalog.json", "styles.css", "README.md"],
+  "peerDependencies": { "react": "^19.0.0" }
+}

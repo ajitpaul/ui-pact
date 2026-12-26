@@ -41,7 +41,10 @@
     "CHANGELOG.md",
     "src/limits.ts",
     "docs/cli.md",
-    "docs/security.md"
+    "docs/security.md",
+    "src/catalog.ts",
+    "examples/design-system/catalog.json",
+    "docs/catalog.md"
   ],
   "repository": {
     "type": "git",

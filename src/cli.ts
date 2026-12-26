@@ -5,6 +5,7 @@ import { chromium } from '@playwright/test';
 import { parsePortable, verifyPortable, type PortableResult } from './portable';
 import { portableBrowser, parseProviderConfig, providerURL, validateContractTargets } from './portable-browser';
 import { readBoundedJson, MAX_CONTRACT_FILES, RUN_TIMEOUT_MS, CLEANUP_TIMEOUT_MS, deadline } from './limits';
+import { catalogCommand } from './catalog';
 import type { Result } from './engine';
 
 async function load(path: string) {
@@ -44,13 +45,19 @@ function identity(url: string, mode: 'baseline' | 'candidate', id?: string): Pro
 }
 async function main() {
   const { positionals, values } = parseArgs({ allowPositionals: true, options: {
-    provider: { type: 'string' }, url: { type: 'string' }, baseline: { type: 'string' }, candidate: { type: 'string' },
+    catalog: { type: 'string' }, provider: { type: 'string' }, url: { type: 'string' }, baseline: { type: 'string' }, candidate: { type: 'string' },
     version: { type: 'string', default: 'baseline' }, json: { type: 'boolean', default: false }, text: { type: 'boolean', default: false },
     'provider-id': {type:'string'}, 'baseline-id': {type:'string'}, 'candidate-id': {type:'string'}
   } });
-  const [command, path] = positionals;
-  if (!path || positionals.length !== 2 || !['validate','verify','compare'].includes(command)) throw new Error('Usage: ui-pact validate|verify|compare <file-or-directory> [--url URL] [--baseline URL --candidate URL] [--version baseline|candidate] [--provider FILE] [--json|--text]');
+  const [command, path, componentId] = positionals;
   if (values.json && values.text) throw new Error('Choose either --json or --text');
+  if (command === 'catalog') {
+    if (!path || positionals.length > 3 || values.provider || values.url || values.baseline || values.candidate || values['provider-id'] || values['baseline-id'] || values['candidate-id'] || values.version !== 'baseline') throw new Error('Usage: ui-pact catalog list|show [component-id] [--catalog FILE] [--json|--text]');
+    await catalogCommand(path, componentId, values.catalog, values.text);
+    return;
+  }
+  if (values.catalog !== undefined) throw new Error('--catalog is only supported by catalog commands');
+  if (!path || positionals.length !== 2 || !['validate','verify','compare'].includes(command)) throw new Error('Usage: ui-pact validate|verify|compare <file-or-directory> [--url URL] [--baseline URL --candidate URL] [--version baseline|candidate] [--provider FILE] [--json|--text]; or ui-pact catalog list|show [component-id]');
   const contracts = await load(path);
   if (command === 'validate') {
     const report = contracts.map(({file}) => ({file, status:'valid'}));
