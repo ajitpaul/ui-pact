@@ -72,3 +72,48 @@ test('browser adapter verifies structured toggle payloads', async ({ browser, ba
   c.scenarios[0].steps[1].equals[0].checked = false;
   expect((await verifyPortable(c, adapter))[0].status).toBe('fail');
 });
+
+test('assertion diagnostics preserve step, channel, expected and actual JSON', async () => {
+  const c = load('select');
+  const results = await verifyPortable(c, { async start() { return {
+    async click() {}, async press() {}, async events() { return ['Premium']; }, async close() {}
+  }; } });
+  expect(results[0]).toMatchObject({status:'fail',code:'assertion_mismatch',step:3,target:'change',expected:[],actual:['Premium']});
+});
+
+test('scenario deadline interrupts a stalled event read and closes session', async () => {
+  const c = load('select');
+  let closed = 0;
+  const results = await verifyPortable(c,{ async start() { return {
+    async click() {}, async press() {}, events() { return new Promise(() => {}); }, async close() { closed++; }
+  }; } }, {scenarioTimeoutMs:40});
+  expect(results[0]).toMatchObject({status:'error',code:'timeout',step:3,target:'change'});
+  expect(closed).toBe(1);
+});
+
+test('late adapter start is cleaned up after cancellation', async () => {
+  const c = load('toggle');
+  let resolveStart!: (session: import('../src/portable').PortableSession) => void;
+  let closed = 0;
+  const results = await verifyPortable(c, { start() { return new Promise(resolve => { resolveStart = resolve; }); } }, {scenarioTimeoutMs:20});
+  expect(results[0]).toMatchObject({status:'error',code:'timeout'});
+  resolveStart({async click(){},async press(){},async events(){return [];},async close(){closed++;}});
+  await expect.poll(()=>closed).toBe(1);
+});
+
+test('expired run deadline prevents new scenarios from starting', async () => {
+  const controller = new AbortController();
+  controller.abort();
+  let started = 0;
+  const results = await verifyPortable(load('toggle'), { async start() { started++; throw new Error('unexpected'); } }, {signal:controller.signal});
+  expect(results[0]).toMatchObject({status:'error',code:'timeout'});
+  expect(started).toBe(0);
+});
+
+test('deeply nested contracts are rejected before schema evaluation', () => {
+  const c = load('toggle');
+  let value: unknown = true;
+  for(let i=0;i<40;i++) value = {nested:value};
+  c.scenarios[0].inputs = value;
+  expect(()=>parsePortable(c)).toThrow('complexity limit');
+});

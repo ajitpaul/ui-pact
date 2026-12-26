@@ -38,7 +38,10 @@
     "schemas",
     "README.md",
     "LICENSE",
-    "CHANGELOG.md"
+    "CHANGELOG.md",
+    "src/limits.ts",
+    "docs/cli.md",
+    "docs/security.md"
   ],
   "repository": {
     "type": "git",

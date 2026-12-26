@@ -1,0 +1,9 @@
+# Verification trust and safety
+
+UI Pact consumes declarative JSON, never executable consumer tests. Treat contract files and AI-generated contracts as untrusted until reviewed. The CLI bounds file size/count, JSON complexity, encoded fixture inputs and event logs, rejects malformed provider mappings and unknown semantic targets, and applies scenario and run deadlines. Use the existing immutable, explicitly trusted consumer snapshots.
+
+Provider fixtures are executable web applications and must be trusted by the operator. Supply only dedicated fixture origins; never point the CLI to production services, authenticated sessions or arbitrary websites. The browser uses fresh contexts, blocks service workers, intercepts cross-origin HTTP requests as defence in depth, checks final page origin and checks navigation status. Request routing is not a network sandbox (redirects, WebSockets and browser implementation details may bypass interception). Use a network-restricted CI environment and trusted providers; do not pass real credentials or confidential input in URL-based fixture data.
+
+The browser adapter closes contexts on cancellation. Engine deadlines stop waiting on a stalled asynchronous adapter operation; arbitrary third-party adapter code may ignore cancellation or block the event loop. Do not execute untrusted adapters. A timed event assertion samples an append-only log; it is not a guarantee of observing every transient state.
+
+Compatibility is conditional on registered scenarios. Errors, invalid input and timeouts must fail a release gate as inconclusive rather than being treated as compatible. Report identities are supplied by callers, not cryptographic provenance. Signed artifacts, independently built provider releases and stronger provenance are follow-up work. No hosted execution service is provided.

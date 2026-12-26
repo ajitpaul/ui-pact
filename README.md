@@ -41,6 +41,8 @@ Consumer JSON → schema validation → verification engine → provider-owned b
 
 Exit codes: 0 success, 1 regression or assertion failure, 2 invalid input, infrastructure error or inconclusive comparison. Compatibility only applies to the registered scenarios, not every possible consumer.
 
+JSON remains the default report format (or specify `--json`); use `--text` for terminal review. Failed assertions include step, target, expected and actual JSON values. Provider identities can be annotated with `--baseline-id` and `--candidate-id` (caller-supplied labels, not authenticated provenance). The CLI validates provider mappings before launching Chromium, bounds JSON inputs and execution, and distinguishes timeouts from behavioural failures. See [CLI reference](docs/cli.md) and [security boundaries](docs/security.md).
+
 ## Cross-repository demonstration
 
 The independent [checkout consumer](https://github.com/ajitpaul/ui-pact-demo-consumer) owns and publishes its behavioural contract. The provider verifies those expectations in browser fixtures.
@@ -67,7 +69,7 @@ Existing event assertions remain immediate. Add optional timing to observe delay
 {"assert":"events","target":"change","equals":["Premium"],"timing":{"mode":"eventually","timeoutMs":500}}
 ```
 
-Use `stable` with an expected log to check that it stays equal throughout a window. Both modes sample the event log approximately every 25 ms, with a configurable 1–5000 ms window. They assume an append-only event log; transient changes between samples may be missed. The window does not interrupt an in-flight adapter read.
+Use `stable` with an expected log to check that it stays equal throughout a window. Both modes sample the event log approximately every 25 ms, with a configurable 1–5000 ms window. They assume an append-only event log; transient changes between samples may be missed. The observation window itself is sampled; the overall scenario deadline interrupts waiting on stalled operations and closes the browser context.
 
 ## Structured event payloads
 
