@@ -81,6 +81,15 @@ Event logs can contain JSON objects, arrays, numbers, booleans, null and strings
 
 Equality is structural: object property order does not matter, array order and primitive types do. The provider fixture must expose the actual payload as JSON; no partial matching or runtime TypeScript validation is implied.
 
+## Discover and reuse components
+
+The example provider fixture imports a small reusable React design system. Its versioned catalog exposes component purpose, props, events, and intended behavior.
+
+    npm run --silent ui-pact -- catalog list
+    npm run --silent ui-pact -- catalog show Select
+
+Use this JSON output as context for a developer or coding assistant before writing a consumer contract. See [component discovery and adoption](docs/catalog.md). Discovery is local and descriptive, not an AI runtime or an enforcement mechanism.
+
 ## Local package
 
 Run npm pack, then install the resulting tarball into another Node 22 project. The ui-pact executable is available in node_modules/.bin. The package is intentionally private until publication is approved.
@@ -89,6 +98,7 @@ Run npm pack, then install the resulting tarball into another Node 22 project. T
 
 - [Contract design RFC](docs/rfcs/001-consumer-contracts.md)
 - [CLI](docs/cli.md)
+- [Component discovery](docs/catalog.md)
 - [Artifact handoff and release gates](docs/cross-repository.md)
 - [v2 JSON Schema](schemas/contract-v2.json)
 - [Changelog](CHANGELOG.md)
