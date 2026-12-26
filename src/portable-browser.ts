@@ -84,7 +84,7 @@ export function portableBrowser(browser: Browser, baseURL: string, version: 'bas
             return page.getByTestId(controls[target]);
           }
           if (target !== 'control') throw new Error('Unknown control: ' + target);
-          return page.getByRole('button');
+          return component === 'Select' ? page.getByRole('combobox').or(page.getByRole('button')) : page.getByRole('button');
         };
         return {
           async click(target) { await control(target).click(); },
