@@ -18,4 +18,8 @@ Experimental initial release candidate.
 
 - Browser integration coverage for structured Toggle payloads, including mismatch detection.
 
+- Additive structured diagnostics, provider labels and opt-in text reports while preserving JSON and exit codes.
+- Bounded file/JSON/fixture/event payloads, provider mapping preflight and execution deadlines.
+- Fresh restricted browser contexts and documented trust limitations.
+
 Limitations: sampled observation without cancellation of in-flight reads, root fixture query protocol, no registry, no authenticated provenance, no independently deployed provider comparison. Not production-ready.
